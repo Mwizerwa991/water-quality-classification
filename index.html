@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Water Quality Analytics Portal</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-slate-50 font-sans text-slate-800">
+
+    <header class="bg-blue-900 text-white shadow-md px-8 py-4 flex justify-between items-center">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Water Quality Intelligence Platform</h1>
+            <p class="text-xs text-blue-200">Case Study 17 • Mwizerwa Aime Rachel</p>
+        </div>
+        <div class="bg-blue-800 px-4 py-2 rounded-lg border border-blue-700 text-sm">
+            Active Framework: <span class="font-semibold text-emerald-400">Flask API</span>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto p-6 space-y-8">
+        
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+                <span class="text-sm font-medium text-slate-500 uppercase tracking-wider">Top Performing Model</span>
+                <span class="text-2xl font-bold text-blue-900 mt-2 block" id="best-model-title">{{ best_model }}</span>
+                <span class="text-xs text-emerald-600 mt-2 bg-emerald-50 px-2 py-1 rounded inline-block w-fit">⚡ Selected for Production API</span>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+                <span class="text-sm font-medium text-slate-500 uppercase tracking-wider">Target Label Variable</span>
+                <span class="text-2xl font-bold text-slate-800 mt-2 block">water_quality</span>
+                <span class="text-xs text-slate-400 mt-2 block">Binary Classification [0: Unsafe | 1: Safe]</span>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-xs border border-slate-200">
+                <span class="text-sm font-medium text-slate-500 uppercase tracking-wider">Engineered Features</span>
+                <span class="text-2xl font-bold text-slate-800 mt-2 block">5 Active Vectors</span>
+                <span class="text-xs text-slate-400 mt-2 block">pH, Turbidity, DO, Conductivity, Nitrates</span>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            
+            <section class="bg-white p-8 rounded-xl shadow-xs border border-slate-200">
+                <h2 class="text-xl font-bold text-slate-900 border-b border-slate-100 pb-3 mb-6">Real-Time Analytical Predictor</h2>
+                
+                <form id="predictionForm" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">pH Level</label>
+                            <input type="number" step="0.01" name="pH" value="7.2" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:border-blue-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Turbidity (NTU)</label>
+                            <input type="number" step="0.01" name="turbidity" value="1.5" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:border-blue-500 text-sm">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Dissolved Oxygen (mg/L)</label>
+                            <input type="number" step="0.01" name="dissolved_oxygen" value="8.1" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:border-blue-500 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Conductivity (µS/cm)</label>
+                            <input type="number" step="1" name="conductivity" value="450" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:border-blue-500 text-sm">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Nitrates (mg/L)</label>
+                        <input type="number" step="0.01" name="nitrates" value="12.3" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:border-blue-500 text-sm">
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition-colors duration-150 tracking-wide text-sm shadow-sm cursor-pointer">
+                        Run Diagnostic Inference
+                    </button>
+                </form>
+
+                <div id="resultContainer" class="hidden mt-6 p-5 rounded-xl border flex items-center justify-between transition-all duration-300">
+                    <div>
+                        <span class="text-xs uppercase font-bold tracking-wider text-slate-500 block">Classification Output</span>
+                        <p id="predictionResult" class="text-xl font-black mt-1"></p>
+                        <p class="text-xs text-slate-400 mt-1">Engine: <span id="modelUsed" class="italic"></span></p>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs uppercase font-bold tracking-wider text-slate-500 block">Confidence Interval</span>
+                        <p id="predictionConfidence" class="text-2xl font-mono font-bold text-slate-800 mt-1"></p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="bg-white p-8 rounded-xl shadow-xs border border-slate-200 flex flex-col justify-between">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900 border-b border-slate-100 pb-3 mb-6">Model Benchmarking Dashboard</h2>
+                    <div class="h-64 relative">
+                        <canvas id="metricsChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="mt-6 overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-600 border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider border-b border-slate-200">
+                                <th class="p-3">Model Architecture</th>
+                                <th class="p-3 text-center">Accuracy</th>
+                                <th class="p-3 text-center">F1-Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for model, item in metrics.items() %}
+                            <tr class="border-b border-slate-100 hover:bg-slate-50/50">
+                                <td class="p-3 font-semibold text-slate-800">{{ model }}</td>
+                                <td class="p-3 text-center font-mono">{{ item.accuracy }}</td>
+                                <td class="p-3 text-center font-mono text-blue-600 font-bold">{{ item.f1_score }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // Inject server context securely into JSON matrices
+        const metricData = {{ metrics|tojson }};
+        
+        // Render dynamic analytics charts using Chart.js
+        const ctx = document.getElementById('metricsChart').getContext('2d');
+        const models = Object.keys(metricData);
+        const accuracies = models.map(m => metricData[m].accuracy);
+        const f1Scores = models.map(m => metricData[m].f1_score);
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: models,
+                datasets: [
+                    { label: 'Accuracy', data: accuracies, backgroundColor: '#1e3a8a', borderRadius: 6 },
+                    { label: 'F1 Score', data: f1Scores, backgroundColor: '#0ea5e9', borderRadius: 6 }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'top' } },
+                scales: { y: { min: 0, max: 1 } }
+            }
+        });
+
+        // Handle async server predictive form orchestration
+        document.getElementById('predictionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            
+            const response = await fetch('/predict', { method: 'POST', body: formData });
+            const data = await response.json();
+            
+            const container = document.getElementById('resultContainer');
+            const resTxt = document.getElementById('predictionResult');
+            const confTxt = document.getElementById('predictionConfidence');
+            const modelUsedTxt = document.getElementById('modelUsed');
+
+            if (data.status === 'success') {
+                container.classList.remove('hidden');
+                resTxt.innerText = data.prediction;
+                confTxt.innerText = data.confidence;
+                modelUsedTxt.innerText = data.model_used;
+
+                if(data.prediction.includes('Safe')) {
+                    container.className = "mt-6 p-5 rounded-xl border border-emerald-200 bg-emerald-50 flex items-center justify-between text-emerald-900";
+                    resTxt.className = "text-xl font-black mt-1 text-emerald-700";
+                } else {
+                    container.className = "mt-6 p-5 rounded-xl border border-rose-200 bg-rose-50 flex items-center justify-between text-rose-900";
+                    resTxt.className = "text-xl font-black mt-1 text-rose-700";
+                }
+            }
+        });
+    </script>
+</body>
+</html>
